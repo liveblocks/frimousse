@@ -5,7 +5,10 @@ import {
   useContext,
   useDebugValue,
   useEffect,
+  useMemo,
+  useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 // A tiny store with batched updates, context support, and selectors.
@@ -98,17 +101,33 @@ export function useSelector<T, S>(
   selector: (state: T) => S,
   compare: (a: S, b: S) => boolean = Object.is,
 ) {
-  const [slice, setSlice] = useState(() => selector(store.get()));
+  const committedSlice = useRef<{ value: S } | null>(null);
 
-  useEffect(() => {
-    return store.subscribe(() => {
+  // Return the previous slice while it still compares equal, so selectors
+  // creating new objects don't re-render on every store change.
+  const getSlice = useMemo(() => {
+    let previousSlice = committedSlice.current;
+
+    return () => {
       const nextSlice = selector(store.get());
 
-      setSlice((previousSlice) =>
-        compare(previousSlice, nextSlice) ? previousSlice : nextSlice,
-      );
-    });
+      if (previousSlice && compare(previousSlice.value, nextSlice)) {
+        return previousSlice.value;
+      }
+
+      previousSlice = { value: nextSlice };
+
+      return nextSlice;
+    };
   }, [store, selector, compare]);
+
+  // React reads the store again once subscribed, so an update flushed
+  // between rendering and subscribing isn't missed.
+  const slice = useSyncExternalStore(store.subscribe, getSlice, getSlice);
+
+  useEffect(() => {
+    committedSlice.current = { value: slice };
+  }, [slice]);
 
   useDebugValue(slice);
 

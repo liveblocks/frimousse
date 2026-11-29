@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import type { PropsWithChildren } from "react";
+import { Profiler, type PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   createStore,
@@ -329,6 +329,33 @@ describe("useSelector", () => {
       id: "456",
       name: "world",
     });
+  });
+
+  it("should not miss an update flushed between render and subscription", () => {
+    const store = createStore<{ count: number }>(() => ({ count: 0 }));
+    let hasFlushed = false;
+
+    const { result } = renderHook(
+      () => useSelector(store, (state) => state.count),
+      {
+        wrapper: ({ children }: PropsWithChildren) => (
+          <Profiler
+            id="store"
+            // Runs during the commit, before effects, so before any subscription
+            onRender={() => {
+              if (!hasFlushed) {
+                hasFlushed = true;
+                setAndAdvanceToNextFrame(store, { count: 1 });
+              }
+            }}
+          >
+            {children}
+          </Profiler>
+        ),
+      },
+    );
+
+    expect(result.current).toBe(1);
   });
 });
 
