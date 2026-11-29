@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+- Fix the picker sometimes keeping stale state, like unfiltered results after a search, when its state changed between rendering and subscribing to updates.
+
 ## [0.4.0] - 2026-09-21
 
 - Add `resolveEmojiData` prop on `EmojiPicker.Root` and export `defaultEmojiDataResolver` to support custom data sources and locales.
