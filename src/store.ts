@@ -22,6 +22,7 @@ export type EmojiPickerStore = {
 
   data: EmojiPickerData | null | undefined;
   search: string;
+  rootSearch: string | undefined;
   interaction: Interaction;
   activeColumnIndex: number;
   activeRowIndex: number;
@@ -62,6 +63,7 @@ export function createEmojiPickerStore(
   initialColumns: number,
   initialSticky: boolean,
   initialSkinTone: SkinTone,
+  initialRootSearch?: string,
 ) {
   let viewportScrollY = 0;
 
@@ -74,6 +76,7 @@ export function createEmojiPickerStore(
 
     data: null,
     search: "",
+    rootSearch: initialRootSearch,
     interaction: "none",
     activeColumnIndex: 0,
     activeRowIndex: 0,
@@ -302,7 +305,7 @@ export const {
 } = createStoreContext<EmojiPickerStore>("EmojiPicker.Root is missing.");
 
 export function $search(state: EmojiPickerStore) {
-  return state.search;
+  return state.rootSearch ?? state.search;
 }
 
 export function $activeEmoji(

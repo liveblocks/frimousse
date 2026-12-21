@@ -465,6 +465,20 @@ describe("EmojiPicker.Root", () => {
 });
 
 describe("EmojiPicker.Search", () => {
+  it("should reflect a search value controlled by the root", async () => {
+    page.render(
+      <EmojiPicker.Root search="cat">
+        <EmojiPicker.Search defaultValue="dog" />
+      </EmojiPicker.Root>,
+    );
+
+    const input = page.getByRole("searchbox");
+    await expect.element(input).toHaveValue("cat");
+
+    await input.fill("dog");
+    await expect.element(input).toHaveValue("cat");
+  });
+
   it("should support searching", async () => {
     page.render(<DefaultPage />);
 
@@ -969,6 +983,50 @@ describe("EmojiPicker with a custom emoji data resolver", () => {
       expect(fetchSpy).not.toHaveBeenCalled();
     },
   );
+
+  it("should filter emojis using a search value on the root", async () => {
+    function Page() {
+      const [search, setSearch] = useState("माया");
+
+      return (
+        <>
+          <input
+            data-testid="external-search"
+            onChange={(event) => setSearch(event.target.value)}
+            value={search}
+          />
+          <EmojiPicker.Root
+            locale="ne"
+            resolveEmojiData={resolveCustomEmojiData}
+            search={search}
+          >
+            <EmojiPicker.Empty>
+              {({ search }) => <>No emojis found for {search}</>}
+            </EmojiPicker.Empty>
+            <EmojiPicker.Viewport style={{ height: 400 }}>
+              <EmojiPicker.List />
+            </EmojiPicker.Viewport>
+          </EmojiPicker.Root>
+        </>
+      );
+    }
+
+    page.render(<Page />);
+
+    await expect.element(page.getByText("😍")).toBeInTheDocument();
+    await expect
+      .element(page.getByText("😀", { exact: true }))
+      .not.toBeInTheDocument();
+
+    const input = page.getByTestId("external-search");
+    await input.fill("123456789");
+    await expect
+      .element(page.getByText("No emojis found for 123456789"))
+      .toBeInTheDocument();
+
+    await input.fill("");
+    await expect.element(page.getByText("😀")).toBeInTheDocument();
+  });
 
   it("should search custom data using custom labels and tags", async () => {
     page.render(
