@@ -79,7 +79,7 @@ function EmojiPickerDataHandler({
   const locale = useSelectorKey(store, "locale");
   const columns = useSelectorKey(store, "columns");
   const skinTone = useSelectorKey(store, "skinTone");
-  const search = useSelectorKey(store, "search");
+  const search = useSelector(store, $search);
   // Inline resolvers shouldn't reload data on every render.
   const stableResolveEmojiData = useStableCallback(
     (locale: Locale, options: EmojiDataResolverOptions) =>
@@ -170,6 +170,7 @@ const EmojiPickerRoot = forwardRef<HTMLDivElement, EmojiPickerRootProps>(
       children,
       style,
       sticky = true,
+      search,
       ...props
     },
     forwardedRef,
@@ -182,6 +183,7 @@ const EmojiPickerRoot = forwardRef<HTMLDivElement, EmojiPickerRootProps>(
         columns,
         sticky,
         validateSkinTone(skinTone),
+        search,
       ),
     );
     const [isFocusedWithin, setFocusedWithin] = useState(false);
@@ -209,6 +211,10 @@ const EmojiPickerRoot = forwardRef<HTMLDivElement, EmojiPickerRootProps>(
       store.set({ skinTone: validateSkinTone(skinTone) });
     }, [skinTone]);
 
+    useLayoutEffect(() => {
+      store.set({ rootSearch: search });
+    }, [search]);
+
     const handleFocusCapture = useCallback(
       (event: ReactFocusEvent<HTMLDivElement>) => {
         onFocusCapture?.(event);
@@ -231,7 +237,7 @@ const EmojiPickerRoot = forwardRef<HTMLDivElement, EmojiPickerRootProps>(
 
             if (isViewport) {
               store.get().onActiveEmojiChange("keyboard", 0, 0);
-            } else if (isSearch && store.get().search === "") {
+            } else if (isSearch && $search(store.get()) === "") {
               store.set({ interaction: "none" });
             }
           }
@@ -534,6 +540,7 @@ const EmojiPickerRoot = forwardRef<HTMLDivElement, EmojiPickerRootProps>(
 const EmojiPickerSearch = forwardRef<HTMLInputElement, EmojiPickerSearchProps>(
   ({ value, defaultValue, onChange, ...props }, forwardedRef) => {
     const store = useEmojiPickerStore();
+    const rootSearch = useSelectorKey(store, "rootSearch");
     const ref = useRef<HTMLInputElement>(null!);
     const callbackRef = useCallback((element: HTMLInputElement | null) => {
       if (element) {
@@ -602,10 +609,10 @@ const EmojiPickerSearch = forwardRef<HTMLInputElement, EmojiPickerSearchProps>(
         spellCheck={false}
         type="search"
         {...props}
-        defaultValue={defaultValue}
+        defaultValue={rootSearch === undefined ? defaultValue : undefined}
         onChange={handleChange}
         ref={callbackRef}
-        value={value}
+        value={rootSearch ?? value}
       />
     );
   },

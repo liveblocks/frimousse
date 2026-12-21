@@ -197,6 +197,12 @@ export interface EmojiPickerRootProps extends ComponentProps<"div"> {
   onEmojiSelect?: (emoji: Emoji) => void;
 
   /**
+   * Controls the search query, allowing the picker to be filtered without
+   * rendering `EmojiPicker.Search`. Pass an empty string to clear the filter.
+   */
+  search?: string;
+
+  /**
    * The locale of the emoji picker.
    *
    * Custom locales can be used with `resolveEmojiData`.
