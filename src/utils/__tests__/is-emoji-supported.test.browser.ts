@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { isEmojiSupported } from "../is-emoji-supported";
 
 describe("isEmojiSupported", () => {
@@ -15,6 +15,27 @@ describe("isEmojiSupported", () => {
 
   it("should return true when an emoji is supported", () => {
     expect(isEmojiSupported("😊")).toBe(true);
+    expect(isEmojiSupported("➖")).toBe(true);
+    expect(isEmojiSupported("〰️")).toBe(true);
+    expect(isEmojiSupported("™️")).toBe(true);
+  });
+
+  it("should return false when nothing is drawn on the canvas", () => {
+    expect(isEmojiSupported("")).toBe(false);
+    expect(isEmojiSupported(" ")).toBe(false);
+    expect(isEmojiSupported("\u200B")).toBe(false);
+  });
+
+  it("should return false when a font draws a blank .notdef glyph", () => {
+    const getImageDataSpy = vi
+      .spyOn(CanvasRenderingContext2D.prototype, "getImageData")
+      .mockImplementation((_sx, _sy, sw, sh) => new ImageData(sw, sh));
+
+    try {
+      expect(isEmojiSupported("🫫")).toBe(false);
+    } finally {
+      getImageDataSpy.mockRestore();
+    }
   });
 
   it("should return false when an emoji is not supported", () => {
