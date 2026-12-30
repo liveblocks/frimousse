@@ -1,6 +1,6 @@
 import { EMOJI_FONT_FAMILY } from "../constants";
 
-const CANVAS_SIZE = 2;
+const CANVAS_SIZE = 8;
 
 let context: CanvasRenderingContext2D | null = null;
 
@@ -26,7 +26,7 @@ export function isEmojiSupported(emoji: string): boolean {
 
   context.canvas.width = CANVAS_SIZE;
   context.canvas.height = CANVAS_SIZE;
-  context.font = `2px ${EMOJI_FONT_FAMILY}`;
+  context.font = `${CANVAS_SIZE}px ${EMOJI_FONT_FAMILY}`;
   context.textBaseline = "middle";
 
   // Unsupported ZWJ sequence emojis show up as separate emojis
@@ -35,14 +35,19 @@ export function isEmojiSupported(emoji: string): boolean {
   }
 
   context.fillStyle = "#00f";
-  context.fillText(emoji, 0, 0);
+  context.fillText(emoji, 0, CANVAS_SIZE / 2);
 
   const blue = context.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
+
+  // Unsupported emojis whose `.notdef` glyph draws nothing (e.g. bitmap Noto Color Emoji)
+  if (blue.every((value) => value === 0)) {
+    return false;
+  }
 
   context.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
   context.fillStyle = "#f00";
-  context.fillText(emoji, 0, 0);
+  context.fillText(emoji, 0, CANVAS_SIZE / 2);
 
   const red = context.getImageData(0, 0, CANVAS_SIZE, CANVAS_SIZE).data;
 
